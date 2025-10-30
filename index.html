@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Essay Analysis Tool (CPMK 2)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4; 
+        }
+        .radar-chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            max-width: 450px;
+            margin-left: auto;
+            margin-right: auto;
+            margin-bottom: 1rem;
+        }
+        @media (min-width: 768px) {
+            .radar-chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <main class="container mx-auto px-4 py-8 md:py-12">
+        <header class="text-center mb-10 md:mb-12">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">CPMK 2 Achievement Analysis Tool</h1>
+            <p class="mt-3 text-lg text-gray-600 max-w-3xl mx-auto">Prototype for assessing scientific English writing (report, descriptive, procedure).</p>
+        </header>
+
+        <section class="mb-10 bg-white p-6 rounded-xl shadow-lg border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-900 mb-4">Assignment Details</h2>
+            <div class="space-y-4">
+                <div>
+                    <h3 class="font-semibold text-teal-800">CPMK 2 (Writing Skill)</h3>
+                    <p class="text-gray-700 mt-1">Menulis teks ilmiah berbahasa Inggris dalam bentuk (report, descriptive, dan procedure) dengan baik dan benar sehingga mampu menyajikan pemahaman konsep keilmuan bidang pertanian serta, nilai nilai keanekaragaman hayati.</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-teal-800">Essay Instruction</h3>
+                    <blockquote class="mt-1 pl-4 border-l-4 border-teal-200 bg-teal-50 p-4 rounded-r-lg text-gray-800">
+                        "Choose <strong>one</strong> of the following tasks: (1) Write a <strong>descriptive</strong> text about a specific local agricultural commodity and its importance. (2) Write a <strong>procedure</strong> text for a simple soil testing method. (3) Write a short <strong>report</strong> text summarizing the impact of monoculture on local biodiversity. Use appropriate scientific vocabulary related to agriculture and biodiversity."
+                    </blockquote>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white p-6 md:p-8 rounded-xl shadow-lg border border-gray-100">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+                
+                <div>
+                    <h2 class="text-2xl font-bold mb-2 text-gray-900">Student Essay Input</h2>
+                    <p class="text-gray-600 mb-4">Paste the English essay below. The assessment results will be consistent for the same input.</p>
+                    
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <label for="essayInput" class="block text-sm font-medium text-gray-700">Essay Text</label>
+                            <span id="wordCountDisplay" class="text-sm font-medium text-gray-500">Word Count: 0</span>
+                        </div>
+                        <textarea id="essayInput" rows="15" class="w-full p-3 border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500 transition" placeholder="Paste the essay here..."></textarea>
+                        <button id="processButton" class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-md hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-colors duration-300 disabled:bg-gray-400">
+                            Analyze
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-2xl font-bold mb-2 text-gray-900">Analysis Results</h2>
+                    <p class="text-gray-600 mb-4">The assessment score and feedback will be displayed below.</p>
+
+                    <div class="radar-chart-container">
+                        <canvas id="scoreProfileChart"></canvas>
+                    </div>
+                    <div id="results" class="w-full bg-gray-50 p-6 rounded-lg text-center border mb-4">
+                        <p class="text-sm font-medium text-gray-500 uppercase tracking-wider">Achievement Percentage</p>
+                        <p id="totalScore" class="text-5xl font-bold text-gray-400 my-2">-</p>
+                        <p id="status" class="px-4 py-2 text-lg font-semibold rounded-full transition-all duration-300 bg-gray-200 text-gray-600">Awaiting Analysis</p>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Feedback and Explanation</h3>
+                        <div id="feedbackText" class="p-4 bg-gray-50 border rounded-md min-h-[120px] text-gray-600">
+                            Feedback will appear here after the essay is processed.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const rubricData = {
+                criteria: [
+                    { id: 'genre', label: 'Genre Adherence', weight: 0.30, value: 0 },
+                    { id: 'content', label: 'Content & Vocabulary', weight: 0.30, value: 0 },
+                    { id: 'grammar', label: 'Language & Grammar', weight: 0.25, value: 0 },
+                    { id: 'coherence', label: 'Coherence & Organization', weight: 0.15, value: 0 }
+                ],
+                domainKeywords: ["agriculture", "biodiversity", "soil", "crop", "irrigation", "pesticide", "harvest", "ecosystem", "sustainable", "monoculture", "species", "habitat", "farming", "cultivation"]
+            };
+            
+            const totalScoreEl = document.getElementById('totalScore');
+            const statusEl = document.getElementById('status');
+            const feedbackTextEl = document.getElementById('feedbackText');
+            const processButton = document.getElementById('processButton');
+            const essayInput = document.getElementById('essayInput');
+            const wordCountDisplay = document.getElementById('wordCountDisplay');
+            
+            let scoreProfileChart;
+
+            function calculateDeterministicScores(essayText, contentMatchCount) {
+                const textLower = essayText.toLowerCase();
+                const wordCount = essayText.trim() === '' ? 0 : essayText.trim().split(/\s+/).length;
+                const sentences = essayText.split(/[.!?]+/).filter(Boolean);
+                const avgSentenceLength = wordCount / (sentences.length || 1);
+
+                let scores = {};
+
+                // 1. Genre Score (Heuristic)
+                const procedureMarkers = (textLower.match(/first,|second,|next,|then,|finally,|add |mix |measure |observe /g) || []).length;
+                const descriptiveMarkers = (textLower.match(/ is characterized by| consists of| looks like| features /g) || []).length;
+                const reportMarkers = (textLower.match(/data suggests|shows that|the findings indicate|in summary|the report found/g) || []).length;
+
+                if (procedureMarkers >= 3) scores.genre = 92;
+                else if (descriptiveMarkers >= 1) scores.genre = 88;
+                else if (reportMarkers >= 1) scores.genre = 90;
+                else if (procedureMarkers >= 1) scores.genre = 75;
+                else scores.genre = 60;
+
+                // 2. Content Score (Keyword-based)
+                if (contentMatchCount >= 5) scores.content = 95;
+                else if (contentMatchCount >= 3) scores.content = 82;
+                else if (contentMatchCount >= 1) scores.content = 65;
+                else scores.content = 40;
+
+                // 3. Grammar Score (Proxy: complexity)
+                const complexLinkers = (textLower.match(/however|therefore|furthermore|consequently|although|meanwhile/g) || []).length;
+                if (complexLinkers >= 2 && avgSentenceLength > 10) scores.grammar = 94;
+                else if (complexLinkers >= 1 || avgSentenceLength > 12) scores.grammar = 80;
+                else if (avgSentenceLength > 8) scores.grammar = 70;
+                else scores.grammar = 55;
+                
+                // 4. Coherence Score (Proxy: transition words)
+                const transitionWords = (textLower.match(/first,|second,|next,|however,|therefore,|in addition,|for example,|in conclusion,|finally,/g) || []).length;
+                if (transitionWords >= 3) scores.coherence = 95;
+                else if (transitionWords >= 2) scores.coherence = 82;
+                else if (transitionWords >= 1) scores.coherence = 70;
+                else scores.coherence = 50;
+                
+                rubricData.criteria.forEach(item => {
+                    item.value = scores[item.id] || 0;
+                });
+            }
+
+            function updateUiWithResults(contentKeywordsWereFound) {
+                let totalScore = 0;
+                const currentScores = [];
+
+                rubricData.criteria.forEach(item => {
+                    totalScore += item.value * item.weight;
+                    currentScores.push(item.value);
+                });
+
+                totalScore = Math.round(totalScore);
+                totalScoreEl.textContent = `${totalScore}%`;
+                totalScoreEl.classList.remove('text-gray-400');
+                
+                if (totalScore >= 80) {
+                    totalScoreEl.classList.add('text-teal-600');
+                    statusEl.textContent = 'Achieved';
+                    statusEl.className = 'px-4 py-2 text-lg font-semibold rounded-full transition-all duration-300 bg-teal-100 text-teal-800';
+                } else if (totalScore >= 65) {
+                    totalScoreEl.classList.add('text-amber-600');
+                    statusEl.textContent = 'Partially Achieved';
+                    statusEl.className = 'px-4 py-2 text-lg font-semibold rounded-full transition-all duration-300 bg-amber-100 text-amber-800';
+                } else {
+                    totalScoreEl.classList.add('text-red-600');
+                    statusEl.textContent = 'Not Achieved';
+                    statusEl.className = 'px-4 py-2 text-lg font-semibold rounded-full transition-all duration-300 bg-red-100 text-red-800';
+                }
+                
+                feedbackTextEl.innerHTML = generateFeedback(rubricData.criteria, totalScore, contentKeywordsWereFound);
+                
+                scoreProfileChart.data.datasets[0].data = currentScores;
+                scoreProfileChart.update();
+            }
+
+            function generateFeedback(scores, total, contentKeywordsWereFound) {
+                let feedback = "";
+                 if (total >= 80) {
+                    feedback += "<strong>Overall Result: Excellent.</strong> The essay effectively demonstrates the required writing skills and content knowledge.<br><br>";
+                } else if (total >= 65) {
+                    feedback += "<strong>Overall Result: Good.</strong> The essay shows adequate understanding, but key areas like grammar or content depth could be improved.<br><br>";
+                } else {
+                    feedback += "<strong>Overall Result: Needs Improvement.</strong> The essay does not yet meet the core requirements for genre, content, or language.<br><br>";
+                }
+                
+                const scoreMap = scores.reduce((acc, item) => ({...acc, [item.id]: item.value }), {});
+
+                if (!contentKeywordsWereFound) {
+                    feedback += "• <b>Content & Vocabulary:</b> The essay is missing key scientific vocabulary related to agriculture or biodiversity. This is a critical component.<br>";
+                } else if (scoreMap.content < 70) {
+                    feedback += "• <b>Content & Vocabulary:</b> Try to include more specific scientific terms related to the topic.<br>";
+                } else {
+                    feedback += "• <b>Content & Vocabulary:</b> Good use of domain-specific vocabulary.<br>";
+                }
+                
+                if (scoreMap.genre < 70) feedback += "• <b>Genre Adherence:</b> The text does not clearly follow the conventions of a report, descriptive, or procedural text. Review the required structure.<br>";
+                else feedback += "• <b>Genre Adherence:</b> The text structure is appropriate for the chosen genre.<br>";
+                
+                if (scoreMap.grammar < 70) feedback += "• <b>Language & Grammar:</b> Focus on improving sentence structure. Try using more complex sentences with linking words (e.g., 'however', 'therefore').<br>";
+                else feedback += "• <b>Language & Grammar:</b> Sentence structure and complexity are appropriate.<br>";
+
+                if (scoreMap.coherence < 70) {
+                        feedback += "• <b>Coherence & Organization:</b> The ideas are hard to follow. Use transition words (e.g., 'First,', 'In addition,', 'In conclusion,') to guide the reader.";
+                } else {
+                    feedback += "• <b>Coherence & Organization:</b> The essay flows well and is easy to read.";
+                }
+
+                return feedback;
+            }
+
+            function processEssay() {
+                if (essayInput.value.trim() === "") {
+                    alert("Please paste the essay text first.");
+                    return;
+                }
+
+                processButton.disabled = true;
+                processButton.innerHTML = `<span class="inline-flex items-center"><svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Analyzing...</span>`;
+                
+                setTimeout(() => {
+                    const essayText = essayInput.value;
+                    const essayTextLower = essayText.toLowerCase();
+                    const detectedKeywords = rubricData.domainKeywords.filter(ref => essayTextLower.includes(ref.toLowerCase()));
+                    
+                    calculateDeterministicScores(essayText, detectedKeywords.length);
+                    updateUiWithResults(detectedKeywords.length > 0);
+
+                    processButton.disabled = false;
+                    processButton.textContent = "Analyze";
+
+                }, 1500);
+            }
+
+            function updateWordCount() {
+                const text = essayInput.value.trim();
+                const count = text === '' ? 0 : text.split(/\s+/).length;
+                wordCountDisplay.textContent = `Word Count: ${count}`;
+            }
+            
+            function setupEventListeners() {
+                processButton.addEventListener('click', processEssay);
+                essayInput.addEventListener('input', updateWordCount);
+            }
+            
+            function initScoreProfileChart() {
+                const ctx = document.getElementById('scoreProfileChart').getContext('2d');
+                scoreProfileChart = new Chart(ctx, {type: 'radar', data: {labels: rubricData.criteria.map(item => item.label), datasets: [{label: 'Essay Score Profile', data: [0, 0, 0, 0], backgroundColor: 'rgba(20, 184, 166, 0.2)', borderColor: 'rgba(13, 148, 136, 1)', pointBackgroundColor: 'rgba(13, 148, 136, 1)', pointBorderColor: '#fff', pointHoverBackgroundColor: '#fff', pointHoverBorderColor: 'rgba(13, 148, 136, 1)', borderWidth: 2}]}, options: {responsive: true, maintainAspectRatio: false, scales: {r: {beginAtZero: true, max: 100, pointLabels: {font: {size: 12}, color: '#4b5563'}, grid: {color: 'rgba(0, 0, 0, 0.08)'}, angleLines: {color: 'rgba(0, 0, 0, 0.08)'}, ticks: {stepSize: 20, backdropColor: 'rgba(255, 255, 255, 0.75)'}}}, plugins: {legend: {display: false}}}});
+            }
+
+            initScoreProfileChart();
+            setupEventListeners();
+        });
+    </script>
+</body>
+</html>
